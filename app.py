@@ -189,6 +189,25 @@ with right:
     )
     st.plotly_chart(fig_imp, width='stretch')
 
+# How likes affect rating
+st.subheader('How Likes Affect Rating')
+
+likes_data = data[data['has_rating'] == 1].copy()
+likes_data['likes_level'] = pd.cut(
+    likes_data['likes'],
+    bins=[-1, 10, 50, 200, float('inf')],
+    labels=['0-10', '11-50', '51-200', '200+']
+)
+
+fig_likes = px.box(
+    likes_data,
+    x='likes_level',
+    y='rating',
+    category_orders={'likes_level': ['0-10', '11-50', '51-200', '200+']},
+    labels={'likes_level': 'Number of Likes', 'rating': 'Rating (out of 10)'}
+)
+st.plotly_chart(fig_likes, width='stretch')
+
 # K-Means zones
 st.subheader('Restaurant Zones (K-Means Clustering)')
 
@@ -201,18 +220,6 @@ zone_summary = data.groupby('zone_name').agg(
 
 zone_summary['chains_percent'] = (zone_summary['chains_percent'] * 100).round(1)
 zone_summary = zone_summary.sort_values('avg_rating', ascending=False).reset_index()
-
-fig_zone = px.box(
-    data,
-    x='zone_name',
-    y='rating',
-    color='zone_name',
-    color_discrete_map=zone_colors,
-    category_orders={'zone_name': list(zone_summary['zone_name'])},
-    labels={'zone_name': 'Zone', 'rating': 'Rating (out of 10)'}
-)
-fig_zone.update_layout(showlegend=False)
-st.plotly_chart(fig_zone, width='stretch')
 
 st.dataframe(
     zone_summary.rename(columns={
