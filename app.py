@@ -102,6 +102,7 @@ with tab1:
             color_discrete_sequence=[main_color],
             labels={'count': 'Number of Restaurants', 'category_group': 'Category'}
         )
+        fig_cat.update_yaxes(categoryorder='total ascending')
         st.plotly_chart(fig_cat, width='stretch')
         st.info('Coffee & Café is the largest category (about 25% of restaurants), followed by Desserts & Bakery and Fast Food.')
 
@@ -256,46 +257,26 @@ with tab2:
 # ---------------- Prediction ----------------
 with tab3:
     st.header('Prediction Tool')
+    st.write('Choose a zone and a restaurant type. The model predicts the rating of every restaurant of this type in the zone. If most are predicted high, this type is likely to be highly rated there.')
 
-    # Predict unrated restaurants
-    unrated = df[df['has_rating'] == 0].copy()
+    df_ml['Predicted'] = model.predict(X)
 
-    X_unrated = pd.get_dummies(unrated[ml_columns], columns=['category_group'])
-    X_unrated['price_level'] = X_unrated['price_level'].fillna(0)
-    X_unrated = X_unrated.reindex(columns=model_columns, fill_value=0)
+    c1, c2 = st.columns(2)
+    p_zone = c1.selectbox('Zone', sorted(df['zone_name'].unique()))
+    p_category = c2.selectbox('Restaurant Type', sorted(df['category_group'].unique()))
 
-    unrated['Prediction'] = model.predict(X_unrated)
-    high_index = list(model.classes_).index('High Rating')
-    unrated['High_Prob'] = model.predict_proba(X_unrated)[:, high_index]
+    group = df_ml[(df_ml['zone_name'] == p_zone) & (df_ml['category_group'] == p_category)]
+    predicted_high = (group['Predicted'] == 'High Rating').mean()
+    actual_high = (group['Situation'] == 'High Rating').mean()
+    result = 'High Rating' if predicted_high >= 0.5 else 'Low Rating'
 
-    st.subheader('Predict the Rating of an Unrated Restaurant')
+    r1, r2, r3, r4 = st.columns(4)
+    r1.metric('Prediction', result)
+    r2.metric('Predicted High', f"{predicted_high * 100:.0f}%")
+    r3.metric('Actually High', f"{actual_high * 100:.0f}%")
+    r4.metric('Rated Restaurants', len(group))
 
-    selected = st.selectbox(
-        'Choose a restaurant',
-        unrated.sort_values('likes', ascending=False).index,
-        format_func=lambda i: f"{unrated.loc[i, 'name']} ({unrated.loc[i, 'zone_name']})"
-    )
+    if len(group) < 20:
+        st.warning('There are few rated restaurants of this type in this zone, so this prediction is less reliable.')
 
-    r = unrated.loc[selected]
-    confidence = r['High_Prob'] if r['Prediction'] == 'High Rating' else 1 - r['High_Prob']
-
-    p1, p2, p3, p4 = st.columns(4)
-    p1.metric('Predicted Rating', r['Prediction'])
-    p2.metric('Confidence', f"{confidence * 100:.0f}%")
-    p3.metric('Category', r['category_group'])
-    p4.metric('Likes', int(r['likes']))
-
-    fig_one = px.scatter_map(
-        unrated.loc[[selected]],
-        lat='lat',
-        lon='lng',
-        hover_name='name',
-        color_discrete_sequence=[main_color],
-        center={'lat': r['lat'], 'lon': r['lng']},
-        zoom=13,
-        height=350,
-        map_style='open-street-map'
-    )
-    fig_one.update_traces(marker={'size': 18})
-    st.plotly_chart(fig_one, width='stretch')
-    st.info('Out of 11,409 unrated restaurants, the model predicts 3,134 (27%) would be highly rated. Since most unrated restaurants have very few likes, these predictions are less reliable than those for rated restaurants.')
+    st.info('Desserts & Bakery and Food Trucks are predicted to be highly rated in every zone, while Fast Food, Middle Eastern, and Pizza & Italian are predicted to be low-rated in every zone. The type of restaurant matters more than its zone.')
