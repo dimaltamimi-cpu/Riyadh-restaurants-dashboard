@@ -156,6 +156,18 @@ with right:
         'Feature': model_columns,
         'Importance': model.feature_importances_
     }).sort_values('Importance').tail(10)
+feature_names = {
+        'likes_log': 'Likes',
+        'photos_log': 'Photos',
+        'tips_log': 'Tips',
+        'branch_count': 'Number of Branches',
+        'is_chain': 'Is Chain',
+        'price_level': 'Price Level',
+        'lat': 'Latitude',
+        'lng': 'Longitude'
+    }
+    importance['Feature'] = importance['Feature'].replace(feature_names)
+    importance['Feature'] = importance['Feature'].str.replace('category_group_', 'Category: ')
 
     fig_imp = px.bar(
         importance,
