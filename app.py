@@ -156,7 +156,7 @@ with right:
         'Feature': model_columns,
         'Importance': model.feature_importances_
     }).sort_values('Importance').tail(10)
-feature_names = {
+    feature_names = {
         'likes_log': 'Likes',
         'photos_log': 'Photos',
         'tips_log': 'Tips',
