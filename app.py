@@ -273,7 +273,7 @@ with tab3:
 # ---------------- Insights ----------------
 with tab4:
     st.header('Key Insights')
-    st.caption('Based on all data, not affected by the filters.')
+    st.caption('Based on all data.')
 
     st.subheader('Overview')
     st.markdown("""
