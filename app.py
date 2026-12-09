@@ -5,7 +5,7 @@ import joblib
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, confusion_matrix
 
-st.set_page_config(page_title='Where to Eat in Riyadh?', layout='wide')
+st.set_page_config(page_title='What Makes a Riyadh Restaurant Highly Rated?', layout='wide')
 
 # Load data
 @st.cache_data
@@ -14,9 +14,8 @@ def load_csv(path):
 
 df = load_csv('riyadh_restaurants_final.csv')
 
-st.title('Where to Eat in Riyadh?')
-st.write('An interactive dashboard exploring 19,355 restaurants in Riyadh: what drives their ratings, and which unrated restaurants are likely to be good.')
-st.caption('Insights below each chart are based on all data, not the selected filters.')
+st.title('What Makes a Riyadh Restaurant Highly Rated?')
+st.write('An interactive dashboard exploring 19,355 restaurants in Riyadh: what drives their ratings, and which restaurant types are likely to be highly rated in each zone.')
 
 # Sidebar controls
 with st.sidebar:
@@ -62,9 +61,8 @@ col1, col2, col3 = st.columns(3)
 col1.metric('Restaurants', f"{len(data):,}")
 col2.metric('Average Rating', f"{data['rating'].mean():.2f}")
 col3.metric('Chains', f"{data['is_chain'].mean() * 100:.0f}%")
-st.info('Riyadh has 19,355 restaurants in the dataset. Among the 7,946 rated ones, the average rating is 7.54 out of 10, and 41% of all restaurants belong to chains.')
 
-tab1, tab2, tab3 = st.tabs(['Overview', 'Machine Learning', 'Prediction'])
+tab1, tab2, tab3, tab4 = st.tabs(['Overview', 'Machine Learning', 'Prediction', 'Insights'])
 
 # ---------------- Overview ----------------
 with tab1:
@@ -87,7 +85,6 @@ with tab1:
         map_style='open-street-map'
     )
     st.plotly_chart(fig_map, width='stretch')
-    st.info('Most restaurants are in the East, North, and Central zones, while the West and South have fewer restaurants.')
 
     left, right = st.columns(2)
 
@@ -104,7 +101,6 @@ with tab1:
         )
         fig_cat.update_yaxes(categoryorder='total ascending')
         st.plotly_chart(fig_cat, width='stretch')
-        st.info('Coffee & Café is the largest category (about 25% of restaurants), followed by Desserts & Bakery and Fast Food.')
 
     with right:
         st.subheader('Rating Distribution by Price')
@@ -122,7 +118,6 @@ with tab1:
             ticktext=[f"{p} (n={price_counts.get(p, 0)})" for p in price_order]
         )
         st.plotly_chart(fig_price, width='stretch')
-        st.info('Price has little effect on rating: median ratings range only from 7.3 to 7.8, and cheap restaurants are rated almost as high as expensive ones.')
 
 # ---------------- Machine Learning ----------------
 # Load model
@@ -175,7 +170,6 @@ with tab2:
             labels={'x': 'Predicted', 'y': 'Actual', 'color': 'Restaurants'}
         )
         st.plotly_chart(fig_cm, width='stretch')
-        st.info('The model correctly classifies 71% of restaurants. It identifies low-rated restaurants (78%) better than high-rated ones (65%).')
 
     # Feature importance
     with right:
@@ -206,7 +200,6 @@ with tab2:
             color_discrete_sequence=[main_color]
         )
         st.plotly_chart(fig_imp, width='stretch')
-        st.info('Number of likes is by far the most important factor in predicting rating, followed by number of branches and the Desserts & Bakery category.')
 
     # How likes affect rating
     st.subheader('How Likes Affect Rating')
@@ -227,7 +220,6 @@ with tab2:
         labels={'likes_level': 'Number of Likes', 'rating': 'Rating (out of 10)'}
     )
     st.plotly_chart(fig_likes, width='stretch')
-    st.info('The median rating rises from 7.1 to 8.4 as likes increase, and ratings become more consistent. Popularity does not guarantee quality, but it reduces the risk of a low rating.')
 
     # K-Means zones
     st.subheader('Restaurant Zones (K-Means Clustering)')
@@ -252,7 +244,6 @@ with tab2:
         }),
         hide_index=True
     )
-    st.info('The North has the highest average rating (7.64) and the South the lowest (7.32). The South also has the lowest share of chains, and it is the only zone where Fast Food is the second most common category. However, differences between zones are small, so location matters less than popularity.')
 
 # ---------------- Prediction ----------------
 with tab3:
@@ -279,4 +270,28 @@ with tab3:
     if len(group) < 20:
         st.warning('There are few rated restaurants of this type in this zone, so this prediction is less reliable.')
 
-    st.info('Desserts & Bakery and Food Trucks are predicted to be highly rated in every zone, while Fast Food, Middle Eastern, and Pizza & Italian are predicted to be low-rated in every zone. The type of restaurant matters more than its zone.')
+# ---------------- Insights ----------------
+with tab4:
+    st.header('Key Insights')
+    st.caption('Based on all data, not affected by the filters.')
+
+    st.subheader('Overview')
+    st.markdown("""
+1. Riyadh has 19,355 restaurants in the dataset. Among the 7,946 rated ones, the average rating is 7.54 out of 10, and 41% of all restaurants belong to chains.
+2. Most restaurants are in the East, North, and Central zones, while the West and South have fewer restaurants.
+3. Coffee & Café is the largest category (about 25% of restaurants), followed by Desserts & Bakery and Fast Food.
+4. Price has little effect on rating: median ratings range only from 7.3 to 7.8, and cheap restaurants are rated almost as high as expensive ones.
+""")
+
+    st.subheader('Machine Learning')
+    st.markdown("""
+5. The model correctly classifies 71% of restaurants, compared to 53% if we simply guessed "High Rating" for every restaurant. It identifies low-rated restaurants (78%) better than high-rated ones (65%).
+6. Number of likes is by far the most important factor in predicting rating, followed by number of branches and the Desserts & Bakery category.
+7. The median rating rises from 7.1 to 8.4 as likes increase, and ratings become more consistent. Popularity does not guarantee quality, but it reduces the risk of a low rating.
+8. The North has the highest average rating (7.64) and the South the lowest (7.32). The South also has the lowest share of chains, and it is the only zone where Fast Food is the second most common category. However, differences between zones are small, so location matters less than popularity.
+""")
+
+    st.subheader('Prediction')
+    st.markdown("""
+9. Desserts & Bakery and Food Trucks are predicted to be highly rated in every zone, while Fast Food, Middle Eastern, and Pizza & Italian are predicted to be low-rated in every zone. The type of restaurant matters more than its zone.
+""")
