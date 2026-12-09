@@ -46,11 +46,16 @@ data = df[
     df['price'].isin(prices)
 ]
 
+# Same color for each zone in all charts
+zone_colors = {'Central': '#EF553B', 'East': '#636EFA', 'North': '#00CC96',
+               'South': '#FFA15A', 'West': '#AB63FA'}
+
 # KPIs
 col1, col2, col3 = st.columns(3)
 col1.metric('Restaurants', f"{len(data):,}")
 col2.metric('Average Rating', f"{data['rating'].mean():.2f}")
 col3.metric('Chains', f"{data['is_chain'].mean() * 100:.0f}%")
+
 st.divider()
 
 # Map
@@ -61,6 +66,7 @@ fig_map = px.scatter_map(
     lat='lat',
     lon='lng',
     color='zone_name',
+    color_discrete_map=zone_colors,
     hover_name='name',
     hover_data=['category_group', 'price', 'rating'],
     labels={'zone_name': 'Zone', 'category_group': 'Category',
@@ -98,7 +104,8 @@ with right:
         labels={'price': 'Price Category', 'rating': 'Rating (out of 10)'}
     )
     st.plotly_chart(fig_price, width='stretch')
-    st.divider()
+
+st.divider()
 st.header('Machine Learning: Predicting Restaurant Rating')
 
 # Load model
@@ -156,6 +163,7 @@ with right:
         'Feature': model_columns,
         'Importance': model.feature_importances_
     }).sort_values('Importance').tail(10)
+
     feature_names = {
         'likes_log': 'Likes',
         'photos_log': 'Photos',
@@ -175,9 +183,9 @@ with right:
         y='Feature',
         orientation='h'
     )
-    
     st.plotly_chart(fig_imp, width='stretch')
-    # K-Means zones
+
+# K-Means zones
 st.subheader('Restaurant Zones (K-Means Clustering)')
 
 zone_summary = data.groupby('zone_name').agg(
@@ -190,31 +198,29 @@ zone_summary = data.groupby('zone_name').agg(
 zone_summary['chains_percent'] = (zone_summary['chains_percent'] * 100).round(1)
 zone_summary = zone_summary.sort_values('avg_rating', ascending=False).reset_index()
 
-z1, z2 = st.columns(2)
+fig_zone = px.box(
+    data,
+    x='zone_name',
+    y='rating',
+    color='zone_name',
+    color_discrete_map=zone_colors,
+    category_orders={'zone_name': list(zone_summary['zone_name'])},
+    labels={'zone_name': 'Zone', 'rating': 'Rating (out of 10)'}
+)
+fig_zone.update_layout(showlegend=False)
+st.plotly_chart(fig_zone, width='stretch')
 
-with z1:
-    fig_zone = px.box(
-        data,
-        x='zone_name',
-        y='rating',
-        color='zone_name',
-        category_orders={'zone_name': list(zone_summary['zone_name'])},
-        labels={'zone_name': 'Zone', 'rating': 'Rating (out of 10)'}
-    )
-    fig_zone.update_layout(showlegend=False)
-    st.plotly_chart(fig_zone, width='stretch')
+st.dataframe(
+    zone_summary.rename(columns={
+        'zone_name': 'Zone',
+        'restaurants': 'Restaurants',
+        'avg_rating': 'Average Rating',
+        'chains_percent': 'Chains %',
+        'top_3_categories': 'Top 3 Categories'
+    }),
+    hide_index=True
+)
 
-with z2:
-    st.dataframe(
-        zone_summary.rename(columns={
-            'zone_name': 'Zone',
-            'restaurants': 'Restaurants',
-            'avg_rating': 'Average Rating',
-            'chains_percent': 'Chains %',
-            'top_3_categories': 'Top 3 Categories'
-        }),
-        hide_index=True
-    )
 st.divider()
 st.header('Prediction Tool')
 
