@@ -239,7 +239,6 @@ unrated['Prediction'] = model.predict(X_unrated)
 high_index = list(model.classes_).index('High Rating')
 unrated['High_Prob'] = model.predict_proba(X_unrated)[:, high_index]
 
-# 1. Predict one restaurant
 st.subheader('Predict the Rating of an Unrated Restaurant')
 
 selected = st.selectbox(
@@ -269,27 +268,3 @@ fig_one = px.scatter_map(
 )
 fig_one.update_traces(marker={'size': 18})
 st.plotly_chart(fig_one, width='stretch')
-
-# 2. Hidden gems
-st.subheader('Hidden Gems: Independent Unrated Restaurants Predicted as High Rating')
-
-gems = unrated[
-    unrated['zone_name'].isin(zones) &
-    unrated['category_group'].isin(categories) &
-    unrated['price'].isin(prices) &
-    (unrated['Prediction'] == 'High Rating') &
-    (unrated['is_chain'] == 0)
-].sort_values(['likes', 'High_Prob'], ascending=False).head(10)
-
-gems['Confidence'] = (gems['High_Prob'] * 100).round(0).astype(int).astype(str) + '%'
-
-st.dataframe(
-    gems[['name', 'category_group', 'zone_name', 'price', 'likes', 'Confidence']].rename(columns={
-        'name': 'Restaurant',
-        'category_group': 'Category',
-        'zone_name': 'Zone',
-        'price': 'Price',
-        'likes': 'Likes'
-    }),
-    hide_index=True
-)
