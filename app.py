@@ -107,6 +107,11 @@ with right:
         category_orders={'price': ['Cheap', 'Moderate', 'Expensive', 'Very Expensive', 'Unknown']},
         labels={'price': 'Price Category', 'rating': 'Rating (out of 10)'}
     )
+    price_counts = data[data['has_rating'] == 1]['price'].value_counts()
+    fig_price.update_xaxes(
+        tickvals=['Cheap', 'Moderate', 'Expensive', 'Very Expensive', 'Unknown'],
+        ticktext=[f"{p} (n={price_counts.get(p, 0)})" for p in ['Cheap', 'Moderate', 'Expensive', 'Very Expensive', 'Unknown']]
+    )
     st.plotly_chart(fig_price, width='stretch')
 
 st.divider()
