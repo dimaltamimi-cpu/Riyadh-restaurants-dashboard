@@ -164,3 +164,70 @@ with right:
         orientation='h'
     )
     st.plotly_chart(fig_imp, width='stretch')
+    st.divider()
+st.header('Prediction Tool')
+
+# Predict unrated restaurants
+unrated = df[df['has_rating'] == 0].copy()
+
+X_unrated = pd.get_dummies(unrated[ml_columns], columns=['category_group'])
+X_unrated['price_level'] = X_unrated['price_level'].fillna(0)
+X_unrated = X_unrated.reindex(columns=model_columns, fill_value=0)
+
+unrated['Prediction'] = model.predict(X_unrated)
+high_index = list(model.classes_).index('High Rating')
+unrated['High_Prob'] = model.predict_proba(X_unrated)[:, high_index]
+
+# 1. Predict one restaurant
+st.subheader('Predict the Rating of an Unrated Restaurant')
+
+selected = st.selectbox(
+    'Choose a restaurant',
+    unrated.sort_values('name').index,
+    format_func=lambda i: f"{unrated.loc[i, 'name']} ({unrated.loc[i, 'zone_name']})"
+)
+
+r = unrated.loc[selected]
+confidence = r['High_Prob'] if r['Prediction'] == 'High Rating' else 1 - r['High_Prob']
+
+p1, p2, p3, p4 = st.columns(4)
+p1.metric('Predicted Rating', r['Prediction'])
+p2.metric('Confidence', f"{confidence * 100:.0f}%")
+p3.metric('Category', r['category_group'])
+p4.metric('Likes', int(r['likes']))
+
+fig_one = px.scatter_map(
+    unrated.loc[[selected]],
+    lat='lat',
+    lon='lng',
+    hover_name='name',
+    center={'lat': r['lat'], 'lon': r['lng']},
+    zoom=13,
+    height=350,
+    map_style='open-street-map'
+)
+fig_one.update_traces(marker={'size': 18})
+st.plotly_chart(fig_one, width='stretch')
+
+# 2. Hidden gems
+st.subheader('Hidden Gems: Unrated Restaurants Predicted as High Rating')
+
+gems = unrated[
+    unrated['zone_name'].isin(zones) &
+    unrated['category_group'].isin(categories) &
+    unrated['price'].isin(prices) &
+    (unrated['Prediction'] == 'High Rating')
+].sort_values(['High_Prob', 'likes'], ascending=False).head(10)
+
+gems['Confidence'] = (gems['High_Prob'] * 100).round(0).astype(int).astype(str) + '%'
+
+st.dataframe(
+    gems[['name', 'category_group', 'zone_name', 'price', 'likes', 'Confidence']].rename(columns={
+        'name': 'Restaurant',
+        'category_group': 'Category',
+        'zone_name': 'Zone',
+        'price': 'Price',
+        'likes': 'Likes'
+    }),
+    hide_index=True
+)
