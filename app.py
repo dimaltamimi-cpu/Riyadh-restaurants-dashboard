@@ -175,8 +175,47 @@ with right:
         y='Feature',
         orientation='h'
     )
+    
     st.plotly_chart(fig_imp, width='stretch')
-    st.divider()
+    # K-Means zones
+st.subheader('Restaurant Zones (K-Means Clustering)')
+
+zone_summary = data.groupby('zone_name').agg(
+    restaurants=('name', 'count'),
+    avg_rating=('rating', 'mean'),
+    chains_percent=('is_chain', 'mean'),
+    top_3_categories=('category_group', lambda x: ', '.join(x.value_counts().index[:3]))
+).round(2)
+
+zone_summary['chains_percent'] = (zone_summary['chains_percent'] * 100).round(1)
+zone_summary = zone_summary.sort_values('avg_rating', ascending=False).reset_index()
+
+z1, z2 = st.columns(2)
+
+with z1:
+    fig_zone = px.box(
+        data,
+        x='zone_name',
+        y='rating',
+        color='zone_name',
+        category_orders={'zone_name': list(zone_summary['zone_name'])},
+        labels={'zone_name': 'Zone', 'rating': 'Rating (out of 10)'}
+    )
+    fig_zone.update_layout(showlegend=False)
+    st.plotly_chart(fig_zone, width='stretch')
+
+with z2:
+    st.dataframe(
+        zone_summary.rename(columns={
+            'zone_name': 'Zone',
+            'restaurants': 'Restaurants',
+            'avg_rating': 'Average Rating',
+            'chains_percent': 'Chains %',
+            'top_3_categories': 'Top 3 Categories'
+        }),
+        hide_index=True
+    )
+st.divider()
 st.header('Prediction Tool')
 
 # Predict unrated restaurants
