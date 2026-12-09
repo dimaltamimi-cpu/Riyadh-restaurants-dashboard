@@ -130,7 +130,7 @@ ml_columns = ['price_level', 'likes_log', 'photos_log', 'tips_log',
 with tab2:
     st.header('Predicting Restaurant Rating')
 
-    # Prepare data (same steps as the notebook)
+    # Prepare data 
     df_ml = df[df['has_rating'] == 1].copy()
     threshold = df_ml['rating'].mean()
 
