@@ -21,6 +21,7 @@ An interactive dashboard that explores restaurants in Riyadh and uses machine le
 - `requirements.txt`: required libraries
 
 ## Team
-- Danah
-- Fatimah
-- Abeer
+- Abeer Alotaibi
+- Danah Altamimi
+- Fatimah Mubarak
+
