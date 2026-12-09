@@ -1,4 +1,3 @@
-# Riyadh-restaurants-dashboard
 # Riyadh Restaurants Dashboard
 
 An interactive dashboard that explores restaurants in Riyadh and uses machine learning to predict restaurant ratings.
