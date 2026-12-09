@@ -46,6 +46,10 @@ data = df[
     df['price'].isin(prices)
 ]
 
+if data.empty:
+    st.warning('No restaurants match the selected filters. Please select at least one option in each filter.')
+    st.stop()
+
 # Same color for each zone in all charts
 zone_colors = {'Central': '#EF553B', 'East': '#636EFA', 'North': '#00CC96',
                'South': '#FFA15A', 'West': '#AB63FA'}
@@ -135,7 +139,7 @@ y_pred = model.predict(X_test)
 
 # Model KPIs
 m1, m2, m3 = st.columns(3)
-m1.metric('Model', 'Decision Tree (depth 7)')
+m1.metric('Model', 'Decision Tree')
 m2.metric('Test Accuracy', f"{accuracy_score(y_test, y_pred) * 100:.0f}%")
 m3.metric('High Rating Threshold', f"{threshold:.2f}")
 
@@ -240,7 +244,7 @@ st.subheader('Predict the Rating of an Unrated Restaurant')
 
 selected = st.selectbox(
     'Choose a restaurant',
-    unrated.sort_values('name').index,
+    unrated.sort_values('likes', ascending=False).index,
     format_func=lambda i: f"{unrated.loc[i, 'name']} ({unrated.loc[i, 'zone_name']})"
 )
 
@@ -267,14 +271,15 @@ fig_one.update_traces(marker={'size': 18})
 st.plotly_chart(fig_one, width='stretch')
 
 # 2. Hidden gems
-st.subheader('Hidden Gems: Unrated Restaurants Predicted as High Rating')
+st.subheader('Hidden Gems: Independent Unrated Restaurants Predicted as High Rating')
 
 gems = unrated[
     unrated['zone_name'].isin(zones) &
     unrated['category_group'].isin(categories) &
     unrated['price'].isin(prices) &
-    (unrated['Prediction'] == 'High Rating')
-].sort_values(['High_Prob', 'likes'], ascending=False).head(10)
+    (unrated['Prediction'] == 'High Rating') &
+    (unrated['is_chain'] == 0)
+].sort_values(['likes', 'High_Prob'], ascending=False).head(10)
 
 gems['Confidence'] = (gems['High_Prob'] * 100).round(0).astype(int).astype(str) + '%'
 
